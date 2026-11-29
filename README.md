@@ -11,15 +11,15 @@ They are used as for three main purposes:
 
 - To be used in workflows and uploaded as artifacts in the matrix build which allows the matrix builds to download the artifacts. This option is specific and unique to specially crafted workflows and is not meant to be used by the end user.
 
-It runs every 2 hours and only keeps the most current versions of the dependencies.
+It runs every 15 minutes and only keeps the most current versions of the dependencies.
 
 ## Build dependencies
 
 |    Dependencies    |
 | :----------------: |
-|    glibc  2.31     |
-|    glibc  2.37     |
-|       zlib-ng      |
+|       glibc        |
+|        zlib        |
+|      zlib-ng       |
 |       iconv        |
 |        icu         |
 | double conversion  |
@@ -27,23 +27,30 @@ It runs every 2 hours and only keeps the most current versions of the dependenci
 |       boost        |
 |   libtorrent 1.2   |
 |   libtorrent 2.0   |
+|   libtorrent 2.1   |
 | qt5 base and tools |
 | qt6 base and tools |
-|     qBittorrent    |
+|    qBittorrent     |
+
+*Note: zlib-ng is built in zlib compatibility mode, so its version is the zlib API version it provides (e.g. `1.3.2`), not the zlib-ng release version.*
 
 ## There is more
 
-This repo also has a workflow file - [check_new_release.yml](https://github.com/userdocs/qbt-workflow-files/blob/main/.github/workflows/check_new_release.yml) - that will:
+The entry point is [ci-main-reusable-caller.yml](https://github.com/userdocs/qbt-workflow-files/blob/main/.github/workflows/ci-main-reusable-caller.yml). It runs on a schedule (or manually) and calls these reusable workflows in order:
 
-- check for current latest releases of core dependencies and automatically trigger the [files_download_and_release.yml](https://github.com/userdocs/qbt-workflow-files/blob/main/.github/workflows/files_download_and_release.yml) and update those new dependencies to the `qbt-workflow-files` latest release
+- [ci-upstream-vs-workflow-versions.yml](https://github.com/userdocs/qbt-workflow-files/blob/main/.github/workflows/ci-upstream-vs-workflow-versions.yml) - checks the latest upstream releases of the core dependencies against the current `qbt-workflow-files` release.
 
-- Check the new workflow latest release assets against the currently built `qbittorrent-nox-static` build versions and trigger a rebuild if there is an update required.
+- [ci-workflows-files-release.yml](https://github.com/userdocs/qbt-workflow-files/blob/main/.github/workflows/ci-workflows-files-release.yml) - if there is a newer version, downloads all dependencies and updates the `qbt-workflow-files` latest release.
 
-- Process and compare these data groups `Latest release` <> `qbt-workflow-files` <> `qbittorrent-nox-static`
+- [ci-workflow-vs-current-builds.yml](https://github.com/userdocs/qbt-workflow-files/blob/main/.github/workflows/ci-workflow-vs-current-builds.yml) - checks the `qbt-workflow-files` release against the current `qbittorrent-nox-static` build versions. If a rebuild is needed, the caller triggers it and watches the run.
+
+So it processes and compares these data groups `Latest release` <> `qbt-workflow-files` <> `qbittorrent-nox-static`
 
 These are the three main versions data sets I need gather and to process
 
-It has some intelligent features via github marketplace actions like waiting for triggered local remote workflows to complete and preventing duplicate workflows.
+The caller also skips a run if an older run is still in progress, and if a job fails it reruns it via [ci-auto-rerun-failed-jobs-action.yml](https://github.com/userdocs/qbt-workflow-files/blob/main/.github/workflows/ci-auto-rerun-failed-jobs-action.yml).
+
+A version can be pinned by adding it to the [overrides](https://github.com/userdocs/qbt-workflow-files/blob/main/overrides) file, for example `current_github_tag[openssl]="3.6.2"`.
 
 ## The drama - check tracking dependency versions
 
@@ -133,7 +140,7 @@ But who wants pointless and ugly info in their release body that no one understa
 
 ## The Solution
 
-When this [qbt-workflow-files/check_new_release.yml](https://github.com/userdocs/qbt-workflow-files/blob/main/.github/workflows/check_new_release.yml) creates or updates a release it will print a html commented section at the end that is not shown in the release body when viewed as rendered markdown on Github.
+When [ci-workflows-files-release.yml](https://github.com/userdocs/qbt-workflow-files/blob/main/.github/workflows/ci-workflows-files-release.yml) creates or updates a release it will print a html commented section at the end that is not shown in the release body when viewed as rendered markdown on Github.
 
 Github flavoured markdown will treat is a html comment and hide it.
 
