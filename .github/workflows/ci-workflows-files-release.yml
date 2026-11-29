@@ -56,7 +56,7 @@ jobs:
           glibc_url="https://ftp.gnu.org/gnu/libc/glibc-${glibc_version}.tar.xz"
 
           printf "%s\n" "| glibc | ${glibc_version} | ${glibc_url} |" >> body.md
-          printf "${glibc_version/\./}" > tag_name.txt
+          printf "${glibc_version//[-._]}" > tag_name.txt
 
           curl -sL "${glibc_url}" > glibc.${glibc_version}.tar.xz
 
@@ -65,7 +65,7 @@ jobs:
           if [[ -n "${zlib_override}" ]]; then
               zlib_version="${zlib_override}"
           else
-              zlib_github_tag="$(git ls-remote -q -t --refs "https://github.com/madler/zlib.git" | awk '//{sub("refs/tags/", ""); sub("-[^0-9].*", ""); print $2}' | awk '!/^$/ && !/rc/ && /^v[0-9]+[-.]?[0-9]+[-.]?[0-9][-.]?[0-9]*$/' | sort -rV | head -n1)"
+              zlib_github_tag="$(git ls-remote -q -t --refs "https://github.com/madler/zlib.git" | awk '//{sub("refs/tags/", ""); sub("-[^0-9].*", ""); print $2}' | awk '!/^$/ && !/rc/ && /^v[0-9]+(\.[0-9]+){1,3}$/' | sort -rV | head -n1)"
               zlib_version="${zlib_github_tag#v}"
           fi
           zlib_url="https://github.com/madler/zlib/releases/download/v${zlib_version}/zlib-${zlib_version}.tar.gz"
@@ -427,5 +427,5 @@ jobs:
       - name: Pushover notification workflows
         if: steps.workflow_files_release.outcome == 'success'
         run: |
-          message="$(printf '%b\n' "New dependency versions have been released\n\n")"
-          curl -4s -d message="$(cat pushover_body.text)" -d title="qbt workflow files updated" -d token="${{ secrets.PUSHOVER_API_TOKEN }}" -d user="${{ secrets.PUSHOVER_USER_KEY }}" 'https://api.pushover.net/1/messages.json'
+          message="New dependency versions have been released"$'\n'"$(cat pushover_body.text)"
+          curl -4s -d message="${message}" -d title="qbt workflow files updated" -d token="${{ secrets.PUSHOVER_API_TOKEN }}" -d user="${{ secrets.PUSHOVER_USER_KEY }}" 'https://api.pushover.net/1/messages.json'
