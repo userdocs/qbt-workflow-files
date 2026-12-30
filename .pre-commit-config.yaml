@@ -1,6 +1,6 @@
 repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
-    rev: v6.0.0
+    rev: 3e8a8703264a2f4a69428a0aa4dcb512790b2c8c  # frozen: v6.0.0
     hooks:
       - id: check-yaml
       - id: end-of-file-fixer
@@ -12,11 +12,11 @@ repos:
     hooks:
       - id: pre-commit-autoupdate
         name: Update pre-commit hooks
-        entry: pwsh -c "pre-commit autoupdate; git add .pre-commit-config.yaml"
+        entry: pwsh -c "pre-commit autoupdate --freeze; git add .pre-commit-config.yaml"
         language: system
         pass_filenames: false
 
   - repo: https://github.com/woodruffw/zizmor-pre-commit
-    rev: v1.33.1
+    rev: a8821fe59d8acea05adef9c37bbe982230518200  # frozen: v1.34.0
     hooks:
       - id: zizmor
